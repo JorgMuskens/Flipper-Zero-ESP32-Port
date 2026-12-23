@@ -50,6 +50,7 @@ set(FURI_HAL_SRCS
     "furi_hal_interrupt.c"
     "furi_hal_bt.c"
     "furi_hal_crypto.c"
+    "furi_hal_crypto_aes.c"
     "furi_hal_flash.c"
     "furi_hal_info.c"
     "furi_hal_region.c"

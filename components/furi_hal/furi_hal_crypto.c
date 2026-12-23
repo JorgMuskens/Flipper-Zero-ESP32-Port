@@ -1,4 +1,5 @@
 #include "furi_hal_crypto.h"
+#include "furi_hal_crypto_i.h"
 
 #include <string.h>
 
@@ -36,14 +37,13 @@ static FuriMutex* s_u2f_storage_mutex;
  * partition or reflashing the device can no longer make U2F data undecryptable.
  * Like the NVS key it is not protected against someone with physical access
  * unless ESP32 flash encryption / eFuse protection is enabled. */
-static bool furi_hal_crypto_u2f_derive_key(uint8_t* key) {
+bool furi_hal_crypto_derive_device_key(const void* label, size_t label_size, uint8_t key[32]) {
     uint8_t material[16 + 6] = {0};
-#ifdef ESP_EFUSE_OPTIONAL_UNIQUE_ID
+    /* ESP_EFUSE_OPTIONAL_UNIQUE_ID is an array, not a macro: do not guard with #ifdef. */
     if(esp_efuse_read_field_blob(ESP_EFUSE_OPTIONAL_UNIQUE_ID, material, 16 * 8) != ESP_OK) {
         FURI_LOG_E(TAG, "Unable to read the chip unique ID");
         return false;
     }
-#endif
     if(esp_efuse_mac_get_default(material + 16) != ESP_OK) {
         FURI_LOG_E(TAG, "Unable to read the chip MAC address");
         return false;
@@ -53,8 +53,8 @@ static bool furi_hal_crypto_u2f_derive_key(uint8_t* key) {
                           md,
                           material,
                           sizeof(material),
-                          (const uint8_t*)U2F_DERIVE_LABEL,
-                          sizeof(U2F_DERIVE_LABEL) - 1,
+                          label,
+                          label_size,
                           key) :
                       -1;
     mbedtls_platform_zeroize(material, sizeof(material));
@@ -63,6 +63,10 @@ static bool furi_hal_crypto_u2f_derive_key(uint8_t* key) {
         return false;
     }
     return true;
+}
+
+static bool furi_hal_crypto_u2f_derive_key(uint8_t* key) {
+    return furi_hal_crypto_derive_device_key(U2F_DERIVE_LABEL, sizeof(U2F_DERIVE_LABEL) - 1, key);
 }
 
 static void furi_hal_crypto_u2f_log_key(const char* source) {
@@ -279,6 +283,7 @@ static bool furi_hal_crypto_u2f_storage_key_get(bool create_if_missing) {
 }
 
 void furi_hal_crypto_init(void) {
+    furi_hal_crypto_aes_init();
     if(!s_u2f_storage_mutex) {
         s_u2f_storage_mutex = furi_mutex_alloc(FuriMutexTypeNormal);
     }
@@ -302,69 +307,10 @@ bool furi_hal_crypto_enclave_ensure_key(uint8_t key_slot) {
 }
 
 bool furi_hal_crypto_enclave_store_key(FuriHalCryptoKey* key, uint8_t* slot) {
-    if(!key || !slot) {
-        return false;
-    }
-
-    *slot = FURI_HAL_CRYPTO_ENCLAVE_UNIQUE_KEY_SLOT;
-    return true;
-}
-
-bool furi_hal_crypto_enclave_load_key(uint8_t slot, const uint8_t* iv) {
-    UNUSED(slot);
-    UNUSED(iv);
-    return true;
-}
-
-bool furi_hal_crypto_enclave_unload_key(uint8_t slot) {
-    UNUSED(slot);
-    return true;
-}
-
-bool furi_hal_crypto_load_key(const uint8_t* key, const uint8_t* iv) {
+    /* Slot keys are derived from the chip; storing a caller's key is not supported. */
     UNUSED(key);
-    UNUSED(iv);
-    return true;
-}
-
-bool furi_hal_crypto_unload_key(void) {
-    return true;
-}
-
-/* The generic AES API (load_key / enclave_* / encrypt / decrypt) is a pass-through on
- * this port: it reports success and copies the data unchanged. Callers (the Sub-GHz
- * keystore, the crypto CLI, external apps such as an authenticator) therefore keep
- * their "encrypted" data in the clear. Only the U2F storage below uses real AES-GCM.
- * Making it real would change the on-disk format of everything already saved this way,
- * so that is a deliberate decision, not a silent fix: until then say so once at run
- * time instead of letting the failure stay invisible. */
-static void furi_hal_crypto_warn_pass_through(void) {
-    static bool warned = false;
-    if(warned) return;
-    warned = true;
-    FURI_LOG_W(
-        TAG,
-        "furi_hal_crypto_encrypt/decrypt are pass-through on this port: data is NOT encrypted");
-}
-
-bool furi_hal_crypto_encrypt(const uint8_t* input, uint8_t* output, size_t size) {
-    if(!input || !output) {
-        return false;
-    }
-
-    furi_hal_crypto_warn_pass_through();
-    if(output != input) memmove(output, input, size);
-    return true;
-}
-
-bool furi_hal_crypto_decrypt(const uint8_t* input, uint8_t* output, size_t size) {
-    if(!input || !output) {
-        return false;
-    }
-
-    furi_hal_crypto_warn_pass_through();
-    if(output != input) memmove(output, input, size);
-    return true;
+    UNUSED(slot);
+    return false;
 }
 
 bool furi_hal_crypto_u2f_encrypt(
