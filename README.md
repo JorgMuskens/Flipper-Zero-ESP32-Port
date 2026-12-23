@@ -2,7 +2,9 @@
 
 This is a fork of [Sor3nt/Flipper-Zero-ESP32-Port](https://github.com/Sor3nt/Flipper-Zero-ESP32-Port), focused on the **LilyGO T-Embed CC1101**. Almost all of the work in this repository is by Sor3nt and its contributors; the original README follows below.
 
-> **Status:** the changes below compile for the T-Embed CC1101 (ESP-IDF 5.4.1) but have **not yet been tested on hardware**.
+> **Status:** first test on a T-Embed CC1101 (23 Dec 2026): flashing, the interface, a FAT32 SD card, the dolphin animations, infrared and signal detection in the Sub-GHz Frequency Analyzer work. Sub-GHz Read, saving and transmitting, and the new crypto code, have **not yet been tested on the device**.
+>
+> Format the SD card as FAT32; exFAT is not supported.
 
 ## What changed (compared with upstream commit `e6ec119`)
 
