@@ -49,6 +49,8 @@
 /* ---- LCD Display Configuration ---- */
 #define BOARD_LCD_H_RES         320     /* Native width after swap_xy */
 #define BOARD_LCD_V_RES         170     /* Native height after swap_xy */
+/* 32 px each side leaves 256 px: the 128x64 UI scales by exactly 2. */
+#define BOARD_LCD_SIDE_MARGIN   32
 #define BOARD_LCD_SPI_HOST      SPI2_HOST
 #define BOARD_LCD_SPI_FREQ_HZ   (40 * 1000 * 1000)
 #define BOARD_LCD_CMD_BITS      8
