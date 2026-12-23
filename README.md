@@ -1,3 +1,45 @@
+# T-Embed CC1101 fork
+
+This is a fork of [Sor3nt/Flipper-Zero-ESP32-Port](https://github.com/Sor3nt/Flipper-Zero-ESP32-Port), focused on the **LilyGO T-Embed CC1101**. Almost all of the work in this repository is by Sor3nt and its contributors; the original README follows below.
+
+> **Status:** the changes below compile for the T-Embed CC1101 (ESP-IDF 5.4.1) but have **not yet been tested on hardware**.
+
+## What changed (compared with upstream commit `e6ec119`)
+
+| Area | Before | In this fork |
+|---|---|---|
+| Generic AES API (`furi_hal_crypto`) | Copied data unchanged and reported success | AES-256-CBC (`furi_hal_crypto_aes.c`) |
+| U2F storage key | Derived from the MAC address only: the `#ifdef` around the unique ID read was never true | Derived from the eFuse unique ID and the MAC address |
+| T-Embed display | 128x64 scaled by about 2.44, giving uneven pixels | Scaled by exactly 2 |
+
+The AES session code was tested on a PC with stubbed Furi calls, including the NIST SP 800-38A CBC-AES256 vectors.
+
+## Before you switch from upstream
+
+- Data that the old pass-through code saved as "encrypted" is stored in plain form and will not decrypt with this firmware.
+- A U2F key already stored in NVS is kept. If none was stored, the derived key is now different, so existing U2F data will not open.
+- Storing your own key in an enclave slot (`crypto store_key`) now reports failure.
+- The keys protect a removed SD card. They do **not** protect against someone who holds the device; that needs ESP32 flash encryption and secure boot.
+- Factory-encrypted Sub-GHz keystores still cannot be read.
+
+## Installing this fork
+
+Build and flash it yourself:
+
+```bash
+git clone -b tembed/verbeteringen https://github.com/JorgMuskens/Flipper-Zero-ESP32-Port.git
+cd Flipper-Zero-ESP32-Port
+./buildAndFlash_T-Embed.sh
+```
+
+The web flasher, **Settings -> Update Firmware**, qT-Embed downloads and the release links in the original README all install **upstream** builds, which do not contain these changes.
+
+Use radio features only on your own equipment or with permission, and follow your local radio rules. Jamming is illegal in most countries.
+
+---
+
+# Original README
+
 > [!CAUTION]
 > ## 🚨 SECURITY WARNING — DO NOT FLASH "L15Dev" FIRMWARE 🚨
 >
