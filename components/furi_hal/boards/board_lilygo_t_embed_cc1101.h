@@ -20,6 +20,11 @@
 #define BOARD_NAME        "LilyGo T-Embed CC1101"
 /* Kurz-ID = Release-Ordner unter https://sor3nt.github.io/release/<BOARD_ID>/latest */
 #define BOARD_ID          "t-embed"
+
+/* This fork updates from its own repository: firmware from the "release"
+ * branch, SD card files from main. */
+#define BOARD_FW_OTA_URL    "https://raw.githubusercontent.com/JorgMuskens/Flipper-Zero-ESP32-Port/release"
+#define BOARD_SD_UPDATE_URL "https://raw.githubusercontent.com/JorgMuskens/Flipper-Zero-ESP32-Port/main/sdcard"
 /* The ported apps (FAPs) are supported on this board; see furi_hal_board_supports_ported_apps(). */
 #define BOARD_PORTED_APPS_SUPPORTED 1
 #define BOARD_TARGET      "esp32s3"

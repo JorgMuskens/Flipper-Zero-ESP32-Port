@@ -12,6 +12,9 @@ This is a fork of [Sor3nt/Flipper-Zero-ESP32-Port](https://github.com/Sor3nt/Fli
 |---|---|---|
 | Generic AES API (`furi_hal_crypto`) | Copied data unchanged and reported success | AES-256-CBC (`furi_hal_crypto_aes.c`) |
 | U2F storage key | Derived from the MAC address only: the `#ifdef` around the unique ID read was never true | Derived from the eFuse unique ID and the MAC address |
+| Update menu (T-Embed) | Downloaded upstream builds without verifying the server certificate | Downloads from this fork and verifies the certificate |
+| SD card update | File names with spaces or `#` were not URL-encoded | Encoded |
+| About screen | Upstream name | Names this fork and credits Sor3nt |
 | T-Embed display | 128x64 scaled by about 2.44, giving uneven pixels | Scaled by exactly 2 |
 
 The AES session code was tested on a PC with stubbed Furi calls, including the NIST SP 800-38A CBC-AES256 vectors.
@@ -29,12 +32,14 @@ The AES session code was tested on a PC with stubbed Furi calls, including the N
 Build and flash it yourself:
 
 ```bash
-git clone -b tembed/verbeteringen https://github.com/JorgMuskens/Flipper-Zero-ESP32-Port.git
+git clone https://github.com/JorgMuskens/Flipper-Zero-ESP32-Port.git
 cd Flipper-Zero-ESP32-Port
 ./buildAndFlash_T-Embed.sh
 ```
 
-The web flasher, **Settings -> Update Firmware**, qT-Embed downloads and the release links in the original README all install **upstream** builds, which do not contain these changes.
+Or flash the image from this fork once over USB. After that, **Settings -> Update Firmware** on the T-Embed updates from this repository: firmware from the `release` branch, SD card files from `main`.
+
+The web flasher, qT-Embed downloads and the release links in the original README install **upstream** builds, which do not contain these changes.
 
 Use radio features only on your own equipment or with permission, and follow your local radio rules. Jamming is illegal in most countries.
 

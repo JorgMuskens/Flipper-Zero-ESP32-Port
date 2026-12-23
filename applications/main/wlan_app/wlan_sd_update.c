@@ -8,11 +8,17 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <esp_http_client.h>
+#include <esp_crt_bundle.h>
+#include <board.h>
 #include <esp_heap_caps.h>
 
 #define SD_UPDATE_TAG "WlanSdUpdate"
 // sdcard/-Ordner wird unter dieser Basis gespiegelt veröffentlicht.
+#ifdef BOARD_SD_UPDATE_URL
+#define SD_UPDATE_BASE_URL BOARD_SD_UPDATE_URL
+#else
 #define SD_UPDATE_BASE_URL "https://sor3nt.github.io/release/t-embed/latest"
+#endif
 #define SD_UPDATE_VERSION_URL SD_UPDATE_BASE_URL "/version.txt"
 #define SD_UPDATE_FILES_URL SD_UPDATE_BASE_URL "/files.txt"
 #define SD_UPDATE_LOCAL_VERSION "/ext/version.txt"
@@ -74,11 +80,8 @@ static void sd_update_http_cfg(esp_http_client_config_t* cfg, const char* url) {
     cfg->url = url;
     cfg->timeout_ms = 40000;
     cfg->transport_type = HTTP_TRANSPORT_OVER_SSL;
-    // SSL-Verifikation deaktiviert (kein CA gesetzt; benötigt
-    // CONFIG_ESP_TLS_INSECURE / SKIP_SERVER_CERT_VERIFY).
-    cfg->skip_cert_common_name_check = true;
-    cfg->crt_bundle_attach = NULL;
-    cfg->use_global_ca_store = false;
+    /* Verify the server. */
+    cfg->crt_bundle_attach = esp_crt_bundle_attach;
     cfg->buffer_size = SD_UPDATE_CHUNK;
     cfg->buffer_size_tx = 1024;
     // Verbindung/TLS-Session über mehrere Dateien wiederverwenden, sonst
@@ -351,6 +354,28 @@ static bool sd_update_download_file(
     return false;
 }
 
+/* Percent-encode a manifest path: many file names contain spaces or '#'. */
+static void sd_update_build_url(const char* rel, char* out, size_t out_sz) {
+    static const char hex[] = "0123456789ABCDEF";
+    int n = snprintf(out, out_sz, "%s/", SD_UPDATE_BASE_URL);
+    if(n < 0 || (size_t)n >= out_sz) return;
+    size_t pos = (size_t)n;
+    while(*rel == '/') rel++;
+    for(; *rel && pos + 4 < out_sz; rel++) {
+        unsigned char c = (unsigned char)*rel;
+        bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                     (c >= '0' && c <= '9') || strchr("-._~/", c);
+        if(plain) {
+            out[pos++] = (char)c;
+        } else {
+            out[pos++] = '%';
+            out[pos++] = hex[c >> 4];
+            out[pos++] = hex[c & 0x0F];
+        }
+    }
+    out[pos] = '\0';
+}
+
 // Path-Traversal-Schutz; baut /ext/<rel>.
 static bool sd_update_safe_dest(const char* rel, char* out, size_t out_sz) {
     while(*rel == '/') rel++;
@@ -535,8 +560,8 @@ static bool sd_update_sync(WlanSdUpdate* u, const char* manifest, size_t mlen) {
         sd_update_set_file(u, rel);
         u->speed_kbps = 0;
 
-        char url[400];
-        snprintf(url, sizeof(url), "%s/%s", SD_UPDATE_BASE_URL, rel);
+        char url[1024];
+        sd_update_build_url(rel, url, sizeof(url));
         FURI_LOG_I(SD_UPDATE_TAG, "fetch %s", rel);
         bool not_found = false;
         if(!sd_update_download_file(u, client, storage, url, dest, &not_found)) {

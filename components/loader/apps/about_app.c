@@ -32,7 +32,7 @@ int32_t about_app(void* p) {
     widget_add_string_multiline_element(
         app->widget,
         64,
-        10,
+        0,
         AlignCenter,
         AlignTop,
         FontPrimary,
@@ -41,11 +41,20 @@ int32_t about_app(void* p) {
     widget_add_string_multiline_element(
         app->widget,
         64,
-        20,
+        13,
         AlignCenter,
         AlignTop,
         FontSecondary,
         FURI_ESP32_PROJECT_AUTHOR);
+
+    widget_add_string_multiline_element(
+        app->widget,
+        64,
+        23,
+        AlignCenter,
+        AlignTop,
+        FontSecondary,
+        FURI_ESP32_PROJECT_BASE);
 
     widget_add_string_multiline_element(
         app->widget,
@@ -59,7 +68,7 @@ int32_t about_app(void* p) {
     widget_add_string_multiline_element(
         app->widget,
         64,
-        49,
+        51,
         AlignCenter,
         AlignTop,
         FontSecondary,
