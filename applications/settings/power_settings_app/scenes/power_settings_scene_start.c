@@ -1,6 +1,24 @@
 #include "../power_settings_app.h"
 #include <lib/toolbox/value_index.h>
 #include <furi_hal_light.h>
+#include <notification/notification_app.h>
+
+#define SCREEN_TIMEOUT_COUNT 11
+static const char* const screen_timeout_text[SCREEN_TIMEOUT_COUNT] =
+    {"5s", "10s", "15s", "30s", "60s", "90s", "2min", "5min", "10min", "15min", "30min"};
+static const uint32_t screen_timeout_value[SCREEN_TIMEOUT_COUNT] =
+    {5000, 10000, 15000, 30000, 60000, 90000, 120000, 300000, 600000, 900000, 1800000};
+static bool screen_timeout_dirty = false;
+
+static void power_settings_scene_start_screen_timeout_changed(VariableItem* item) {
+    uint8_t index = variable_item_get_current_value_index(item);
+    variable_item_set_current_value_text(item, screen_timeout_text[index]);
+
+    NotificationApp* notification = furi_record_open(RECORD_NOTIFICATION);
+    notification->settings.display_off_delay_ms = screen_timeout_value[index];
+    furi_record_close(RECORD_NOTIFICATION);
+    screen_timeout_dirty = true;
+}
 
 enum PowerSettingsSubmenuIndex {
     PowerSettingsSubmenuIndexBatteryInfo,
@@ -157,6 +175,19 @@ void power_settings_scene_start_on_enter(void* context) {
         variable_item_set_current_value_text(item, power_settings_on_off_text[value_index]);
     }
 
+    item = variable_item_list_add(
+        variable_item_list,
+        "Screen Timeout",
+        SCREEN_TIMEOUT_COUNT,
+        power_settings_scene_start_screen_timeout_changed,
+        app);
+    NotificationApp* notification = furi_record_open(RECORD_NOTIFICATION);
+    value_index = value_index_uint32(
+        notification->settings.display_off_delay_ms, screen_timeout_value, SCREEN_TIMEOUT_COUNT);
+    furi_record_close(RECORD_NOTIFICATION);
+    variable_item_set_current_value_index(item, value_index);
+    variable_item_set_current_value_text(item, screen_timeout_text[value_index]);
+
     variable_item_list_set_selected_item(
         variable_item_list,
         scene_manager_get_scene_state(app->scene_manager, PowerSettingsAppSceneStart));
@@ -187,4 +218,10 @@ void power_settings_scene_start_on_exit(void* context) {
     PowerSettingsApp* app = context;
     variable_item_list_reset(app->variable_item_list);
     power_settings_save(&app->settings);
+    if(screen_timeout_dirty) {
+        NotificationApp* notification = furi_record_open(RECORD_NOTIFICATION);
+        notification_message_save_settings(notification);
+        furi_record_close(RECORD_NOTIFICATION);
+        screen_timeout_dirty = false;
+    }
 }

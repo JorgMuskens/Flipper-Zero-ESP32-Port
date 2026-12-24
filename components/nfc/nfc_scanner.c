@@ -92,11 +92,9 @@ void nfc_scanner_state_handler_try_base_pollers(NfcScanner* instance) {
             break;
         }
 
-        FURI_LOG_I(TAG, "Trying base protocol %d", (int)instance->current_protocol);
         NfcPoller* poller = nfc_poller_alloc(instance->nfc, instance->current_protocol);
         bool protocol_detected = nfc_poller_detect(poller);
         nfc_poller_free(poller);
-        FURI_LOG_I(TAG, "Base protocol done: %d", (int)protocol_detected);
 
         if(protocol_detected) {
             instance->detected_protocols[instance->detected_protocols_num] =
@@ -141,12 +139,9 @@ void nfc_scanner_state_handler_detect_children_protocols(NfcScanner* instance) {
 
     instance->current_protocol = instance->children_protocols[instance->children_protocols_idx];
 
-    FURI_LOG_I(TAG, "Trying child protocol %d", (int)instance->current_protocol);
     NfcPoller* poller = nfc_poller_alloc(instance->nfc, instance->current_protocol);
     bool protocol_detected = nfc_poller_detect(poller);
     nfc_poller_free(poller);
-    FURI_LOG_I(
-        TAG, "Child protocol %d: %d", (int)instance->current_protocol, (int)protocol_detected);
 
     if(protocol_detected) {
         instance->detected_protocols[instance->detected_protocols_num] =

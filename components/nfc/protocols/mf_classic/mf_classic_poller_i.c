@@ -152,8 +152,11 @@ MfClassicError mf_classic_poller_auth_common(
                 }
                 break;
             }
-            /* If PN532 auth fails, fall through to standard auth attempt */
-            FURI_LOG_W(TAG, "PN532 native auth failed, trying standard auth");
+            /* On a PN532 a raw Crypto1 retry cannot succeed; stop here. */
+            if(furi_hal_nfc_pn532_mf_auth_failed()) {
+                ret = MfClassicErrorAuth;
+                break;
+            }
         }
 
         MfClassicNt nt = {};

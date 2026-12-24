@@ -426,6 +426,11 @@ FuriHalNfcError furi_hal_nfc_init(void) {
     uint8_t retry_cmd[] = {PN532_CMD_RFCONFIGURATION, PN532_RFCFG_RETRIES, 0xFF, 0x01, 0xFF};
     pn532_send_command(retry_cmd, sizeof(retry_cmd), NULL, NULL, 1000);
 
+    /* A card that rejects a key stays silent. Wait 12.8 ms for it (0x08)
+     * instead of the default 51.2 ms (0x0A), so wrong keys are dropped sooner. */
+    uint8_t timing_cmd[] = {PN532_CMD_RFCONFIGURATION, PN532_RFCFG_TIMINGS, 0x00, 0x0B, 0x08};
+    pn532_send_command(timing_cmd, sizeof(timing_cmd), NULL, NULL, 1000);
+
     nfc_hal_ready = true;
     pn532_target_number = 0;
     FURI_LOG_I(TAG, "NFC HAL initialized");
@@ -1869,7 +1874,7 @@ FuriHalNfcError furi_hal_nfc_pn532_mf_auth(
         return FuriHalNfcErrorNone;
     }
 
-    FURI_LOG_W(TAG, "MF auth FAILED: block=%d err=%d status=%02X",
+    FURI_LOG_D(TAG, "MF auth FAILED: block=%d err=%d status=%02X",
         block_num, (int)err, resp_len > 0 ? resp[0] : 0xFF);
     pn532_mf_authed = false;
     return FuriHalNfcErrorCommunication;
@@ -1881,6 +1886,15 @@ bool furi_hal_nfc_pn532_mf_is_authed(void) {
 
 void furi_hal_nfc_pn532_mf_deauth(void) {
     pn532_mf_authed = false;
+}
+
+bool furi_hal_nfc_pn532_mf_auth_failed(void) {
+    /* The card leaves the active state after a wrong key: forget the cached
+     * target so the next attempt really selects it again. */
+    pn532_mf_authed = false;
+    pn532_target_number = 0;
+    pn532_target_uid_len = 0;
+    return true;
 }
 
 #elif !BOARD_HAS_NFC
@@ -1958,6 +1972,7 @@ FuriHalNfcError furi_hal_nfc_pn532_mf_auth(uint8_t b, const uint8_t* k, uint8_t 
 }
 bool furi_hal_nfc_pn532_mf_is_authed(void) { return false; }
 void furi_hal_nfc_pn532_mf_deauth(void) {}
+bool furi_hal_nfc_pn532_mf_auth_failed(void) { return false; }
 
 #else /* NFC present, ST25R3916 backend */
 

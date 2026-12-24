@@ -6,6 +6,7 @@ App(
     requires=[
         "gui",
         "power",
+        "notification",
         "locale",
     ],
     flags=["InsomniaSafe"],

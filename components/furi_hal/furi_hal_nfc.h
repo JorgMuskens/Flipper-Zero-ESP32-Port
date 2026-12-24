@@ -545,6 +545,12 @@ bool furi_hal_nfc_pn532_mf_is_authed(void);
  */
 void furi_hal_nfc_pn532_mf_deauth(void);
 
+/**
+ * @brief Clean up after a failed native MIFARE Classic authentication.
+ * @return true on a PN532 (a standard Crypto1 retry cannot work there), false otherwise
+ */
+bool furi_hal_nfc_pn532_mf_auth_failed(void);
+
 #ifdef __cplusplus
 }
 #endif
