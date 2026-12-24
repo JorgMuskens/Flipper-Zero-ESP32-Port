@@ -3,4 +3,5 @@ App(
     apptype=FlipperAppType.STARTUP,
     entry_point="crypto_on_system_start",
     order=20,
+    cdefines=["SRV_CLI"],
 )
