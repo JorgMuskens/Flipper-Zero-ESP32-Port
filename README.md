@@ -5,6 +5,8 @@ This is a fork of [Sor3nt/Flipper-Zero-ESP32-Port](https://github.com/Sor3nt/Fli
 > **Status:** first test on a T-Embed CC1101 (23 Dec 2026): flashing, the interface, a FAT32 SD card, the dolphin animations, infrared, signal detection in the Sub-GHz Frequency Analyzer and (24 Dec) Bad USB and updating firmware and SD card files over Wi-Fi from this repository work. Sub-GHz Read, saving and transmitting, and the new crypto code, have **not yet been tested on the device**.
 >
 > Format the SD card as FAT32; exFAT is not supported.
+>
+> If the device freezes, hold the BOOT button (press the encoder) and the side button together for 5 seconds to force a reboot.
 
 ## What changed (compared with upstream commit `e6ec119`)
 
