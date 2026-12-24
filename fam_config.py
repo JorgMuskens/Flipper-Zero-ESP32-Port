@@ -21,6 +21,8 @@ APPS = [
     "locale",
     "cli",
     "cli_vcp",
+    "crypto_start",
+    "crypto_selftest",
     "storage",
     "storage_start",
     "power",
