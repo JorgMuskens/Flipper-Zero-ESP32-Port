@@ -185,10 +185,17 @@ static int32_t nfc_worker_listener(void* context) {
 }
 
 bool nfc_worker_poller_start_handler(Nfc* instance) {
+    FURI_LOG_I(TAG, "step: field on");
     furi_hal_nfc_poller_field_on();
+    FURI_LOG_I(TAG, "step: guard wait %lu us", (unsigned long)instance->guard_time_us);
     if(instance->guard_time_us) {
         furi_hal_nfc_timer_block_tx_start_us(instance->guard_time_us);
-        FuriHalNfcEvent event = furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
+        FuriHalNfcEvent event = furi_hal_nfc_poller_wait_event(1000);
+        if(event == FuriHalNfcEventTimeout) {
+            FURI_LOG_E(TAG, "Guard time event lost, continuing");
+            instance->poller_state = NfcPollerStateReady;
+            return false;
+        }
         if(event & FuriHalNfcEventAbortRequest) {
             /* nfc_stop() from another thread: abandon the guard-time wait (and
              * skip the expiry assert below) and unwind through the stop state. */
@@ -206,7 +213,9 @@ bool nfc_worker_poller_ready_handler(Nfc* instance) {
     NfcCommand command = NfcCommandContinue;
 
     NfcEvent event = {.type = NfcEventTypePollerReady};
+    FURI_LOG_I(TAG, "step: ready");
     command = instance->callback(event, instance->context);
+    FURI_LOG_I(TAG, "step: ready done %d", (int)command);
     if(command == NfcCommandReset) {
         instance->poller_state = NfcPollerStateReset;
     } else if(command == NfcCommandStop) {
@@ -384,7 +393,9 @@ static void nfc_stop_impl(Nfc* instance, bool request_abort) {
     FuriThreadId worker = furi_thread_get_id(instance->worker_thread);
     FURI_LOG_D("Nfc", "nfc_stop: current=%p worker=%p", (void*)current, (void*)worker);
     if(current != worker) {
+        FURI_LOG_I("Nfc", "step: join");
         furi_thread_join(instance->worker_thread);
+        FURI_LOG_I("Nfc", "step: joined");
     } else {
         FURI_LOG_W("Nfc", "nfc_stop: skipping join (same thread)");
     }
