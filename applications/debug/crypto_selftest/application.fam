@@ -1,9 +1,10 @@
 App(
     appid="crypto_selftest",
     name="Crypto Self-test",
-    apptype=FlipperAppType.DEBUG,
+    apptype=FlipperAppType.SETTINGS,
     entry_point="crypto_selftest_app",
     requires=["gui", "storage"],
     stack_size=2 * 1024,
+    order=90,
     fap_category="Debug",
 )
