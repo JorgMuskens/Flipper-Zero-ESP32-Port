@@ -335,6 +335,10 @@ static FuriHalNfcError pn532_send_command(
 
     /* Phase 2: Wait for and read response */
     if(!pn532_wait_ready(timeout_ms)) {
+        /* InListPassiveTarget without a card times out all the time; report the rest. */
+        if(cmd[0] != PN532_CMD_INLISTPASSIVETARGET) {
+            FURI_LOG_W(TAG, "PN532 no response (cmd=0x%02X)", cmd[0]);
+        }
         return FuriHalNfcErrorCommunicationTimeout;
     }
 

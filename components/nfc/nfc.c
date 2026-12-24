@@ -421,12 +421,21 @@ NfcError nfc_listener_tx(Nfc* instance, const BitBuffer* tx_buffer) {
     return ret;
 }
 
+/* A transaction that gets no event at all must not freeze the device. */
+#define NFC_POLLER_STUCK_TIMEOUT_MS 3000U
+
 static NfcError nfc_poller_trx_state_machine(Nfc* instance, uint32_t fwt_fc) {
     FuriHalNfcEvent event = 0;
     NfcError error = NfcErrorNone;
 
     while(true) {
-        event = furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
+        event = furi_hal_nfc_poller_wait_event(NFC_POLLER_STUCK_TIMEOUT_MS);
+        if(event == FuriHalNfcEventTimeout) {
+            FURI_LOG_E(TAG, "TRX stuck: no event, comm_state=%d", (int)instance->comm_state);
+            instance->comm_state = NfcCommStateIdle;
+            error = NfcErrorTimeout;
+            break;
+        }
         if(event & FuriHalNfcEventAbortRequest) {
             /* nfc_stop() while a transaction is in flight: abandon it so the
              * poller callback chain unwinds and sees the stop request. */
@@ -494,8 +503,9 @@ NfcError nfc_iso14443a_poller_trx_custom_parity(
         furi_hal_nfc_trx_reset();
         while(furi_hal_nfc_timer_block_tx_is_running()) {
             FuriHalNfcEvent event =
-                furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
-            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest)) {
+                furi_hal_nfc_poller_wait_event(NFC_POLLER_STUCK_TIMEOUT_MS);
+            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest |
+                         FuriHalNfcEventTimeout)) {
                 break;
             }
         }
@@ -549,8 +559,9 @@ NfcError
         furi_hal_nfc_trx_reset();
         while(furi_hal_nfc_timer_block_tx_is_running()) {
             FuriHalNfcEvent event =
-                furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
-            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest)) {
+                furi_hal_nfc_poller_wait_event(NFC_POLLER_STUCK_TIMEOUT_MS);
+            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest |
+                         FuriHalNfcEventTimeout)) {
                 break;
             }
         }
@@ -616,8 +627,9 @@ NfcError nfc_iso14443a_poller_trx_short_frame(
         furi_hal_nfc_trx_reset();
         while(furi_hal_nfc_timer_block_tx_is_running()) {
             FuriHalNfcEvent event =
-                furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
-            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest)) {
+                furi_hal_nfc_poller_wait_event(NFC_POLLER_STUCK_TIMEOUT_MS);
+            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest |
+                         FuriHalNfcEventTimeout)) {
                 break;
             }
         }
@@ -665,8 +677,9 @@ NfcError nfc_iso14443a_poller_trx_sdd_frame(
         furi_hal_nfc_trx_reset();
         while(furi_hal_nfc_timer_block_tx_is_running()) {
             FuriHalNfcEvent event =
-                furi_hal_nfc_poller_wait_event(FURI_HAL_NFC_EVENT_WAIT_FOREVER);
-            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest)) {
+                furi_hal_nfc_poller_wait_event(NFC_POLLER_STUCK_TIMEOUT_MS);
+            if(event & (FuriHalNfcEventTimerBlockTxExpired | FuriHalNfcEventAbortRequest |
+                         FuriHalNfcEventTimeout)) {
                 break;
             }
         }
