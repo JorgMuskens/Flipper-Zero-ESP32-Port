@@ -6,6 +6,6 @@
 #define FURI_ESP32_PROJECT_AUTHOR "by JorgMuskens"
 #define FURI_ESP32_PROJECT_BASE   "based on Sor3nt's port"
 
-#define FURI_ESP32_VERSION      "2.0.0-jm2"
+#define FURI_ESP32_VERSION      "2.0.0-jm3"
 #define FURI_ESP32_VERSION_NAME "T-Embed fork"
 #define FURI_ESP32_VERSION_FULL FURI_ESP32_VERSION " - " FURI_ESP32_VERSION_NAME
