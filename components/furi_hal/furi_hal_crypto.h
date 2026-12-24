@@ -45,9 +45,7 @@ bool furi_hal_crypto_enclave_load_key(uint8_t slot, const uint8_t* iv);
 bool furi_hal_crypto_enclave_unload_key(uint8_t slot);
 bool furi_hal_crypto_load_key(const uint8_t* key, const uint8_t* iv);
 bool furi_hal_crypto_unload_key(void);
-/* WARNING: on this port encrypt/decrypt (and the enclave functions above) do NOT
- * encrypt. They return true and copy the data unchanged; a warning is logged the
- * first time. Only the furi_hal_crypto_u2f_* functions below are real AES-GCM. */
+/* Real AES-256-CBC (via mbedtls), keyed from the enclave slot loaded above. */
 bool furi_hal_crypto_encrypt(const uint8_t* input, uint8_t* output, size_t size);
 bool furi_hal_crypto_decrypt(const uint8_t* input, uint8_t* output, size_t size);
 /* U2F buffers require size + 16 bytes; the 16-byte nonce must never repeat. */
