@@ -209,8 +209,6 @@ static esp_err_t pn532_i2c_init(void) {
         FURI_LOG_I(TAG, "I2C bus %d already initialized, reusing", BOARD_NFC_I2C_PORT);
         err = ESP_OK;
     }
-    /* The PN532 stretches the clock while busy; allow for that (2^20 XTAL cycles, ~26 ms). */
-    i2c_set_timeout(BOARD_NFC_I2C_PORT, 20);
     return err;
 }
 
@@ -302,8 +300,10 @@ static FuriHalNfcError pn532_send_command(
     frame[idx++] = (~checksum) + 1;
     frame[idx++] = 0x00;
 
-    /* No manual FIFO reset here: the bus is shared with the battery chips, and the
-     * I2C driver already resets the FIFOs inside its own lock for every transfer. */
+    /* Reset I2C FIFOs */
+    i2c_reset_tx_fifo(BOARD_NFC_I2C_PORT);
+    i2c_reset_rx_fifo(BOARD_NFC_I2C_PORT);
+
     esp_err_t err = i2c_master_write_to_device(
         BOARD_NFC_I2C_PORT, PN532_I2C_ADDR, frame, idx, pdMS_TO_TICKS(1000));
     if(err != ESP_OK) {
